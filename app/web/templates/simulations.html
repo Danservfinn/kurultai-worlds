@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Simulations{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="/static/simulations.css">{% endblock %}
+{% macro usd(amount) %}{{ '−' if amount < 0 else '' }}${{ '{:,.0f}'.format(amount|abs/100) }}{% endmacro %}
+{% macro field(key,label,lo,hi,step=1) %}
+<label>{{ label }}<input type="number" name="{{ key }}" step="{{ step }}" min="{{ lo }}" max="{{ hi }}" value="{{spec[key] if spec[key] is not none else ''}}" placeholder="Use profile" {{'required' if key in ['seed','months','marketing','hires','price_change','staff','cash','reserve','base_ads','wage','overhead','elasticity']}}></label>
+{% endmacro %}
+{% block body %}
+<div class="g3"><p><a href="/company/simulations/operations">Open Generation 6 · Operations lab</a></p>
+<a href="/company/simulations/portfolio">Open Generation 5 · Five-year portfolio</a>
+<div class="intro"><div><small>GENERATION {{3 if case and case.engine.startswith('g3') else 4}} &nbsp; / &nbsp; SYNTHETIC</small><h1>{{case.assumptions.name if case else 'Test a business decision'}}</h1>
+<p>{{'Compare two plans under the same conditions.' if case else 'Start with a fictional company or set your own assumptions.'}} Nothing here changes operations.</p></div>
+{% if case %}<a href="/company/simulations">New simulation</a>{% endif %}</div>
+{% if case %}
+{% include "_simulation_brain.html" %}
+{% set b=case.baseline.totals %}{% set a=case.proposal.totals %}{% set delta=case.delta %}
+<section class="summary">
+<small>PROJECTED DIFFERENCE &nbsp; / &nbsp; {{spec.months}} MONTH{{'S' if spec.months>1}}</small>
+<h2>{{usd(delta.profit|abs)}} {{'profit change' if not delta.profit else 'more profit' if delta.profit>0 else 'less profit'}}</h2>
+<p>{{usd(delta.revenue)}} change in invoicing · {{'%+.1f'|format(delta.minutes/60)}} labor hours · {{'%+d'|format(delta.missed)}} missed commitments</p>
+{% for alert in case.alerts %}<p class="attention">{{alert}}</p>{% endfor %}
+</section>
+<section>
+<h2>What changes</h2>
+<p>Monthly advertising {{usd(spec.base_ads*100)}} → {{usd((spec.base_ads+spec.marketing)*100)}} · Prices {{'%+d'|format(spec.price_change)}}% · {{spec.hires}} additional staff
+{% if spec.automation %} · Faster replies and reconciliation{% endif %}{% if spec.negotiate %} · Negotiate and source backups{% endif %}</p>
+<div class="scroll"><table><thead><tr><th>Measure</th><th>Current plan</th><th>Proposed</th><th>Change</th></tr></thead><tbody>
+{% for key,label in [('revenue','Invoiced'),('expenses','Expenses'),('profit','Operating profit'),('collected','Cash collected'),('cash','Ending cash'),('low','Lowest cash'),('outstanding','Still owed'),('unbilled','Unbilled work'),('units','Units served'),('missed','Missed commitments'),('rework','Repeat work'),('reserve_blocks','Spending holds'),('owner_minutes','Negotiation minutes')] %}
+<tr><th>{{label}}</th>{% for x in (b,a,delta) %}<td>{{x[key] if key in ['units','missed','rework','owner_minutes','reserve_blocks'] else usd(x[key])}}</td>{% endfor %}</tr>
+{% endfor %}</tbody></table></div></section>
+<section><h2>Would it still pay off?</h2><p>Each row changes the world for both plans. These checks show a range of outcomes without assigning odds.</p>
+{% set top=namespace(v=1) %}{% for row in case.sensitivity %}{% set top.v=[top.v,row.profit|abs]|max %}{% endfor %}
+{% for row in case.sensitivity %}<div class="split"><span>{{row.name}}</span><span class="rail"><i class="{{'loss' if row.profit<0}}" style="width:{{row.profit|abs/top.v*49}}%"></i></span><b>{{usd(row.profit)}}</b></div>{% endfor %}
+{% if case.drivers %}<h3>Value of each change</h3><p>Profit difference when removing one change at a time. Effects overlap.</p>{% for x in case.drivers %}<div class="line"><span>{{x.name}}</span><b>{{usd(x.profit)}}</b></div>{% endfor %}{% endif %}</section>
+<section><h2>Month by month</h2><div class="scroll"><table><thead><tr><th>Month</th><th>Base profit</th><th>New profit</th><th>New cash</th><th>Events</th></tr></thead><tbody>
+{% for x in case.proposal.monthly %}<tr><th>{{x.month}}</th><td>{{usd(case.baseline.monthly[loop.index0].profit)}}</td><td>{{usd(x.profit)}}</td><td>{{usd(x.cash)}}</td><td>{% for k in x.stress %}{{shocks[k]}} {% else %}—{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div>
+<details><summary>Forecast checks and evidence</summary>
+<p>30-day profit from prior weeks against the next 30 simulated days. Horizons without enough future days remain open.</p>
+{% for x in case.proposal.forecasts if x.horizon==30 and x.metric=='profit' and x.status=='observed' %}<div class="line"><span>Day {{x.cutoff}} · {{usd(x.point)}} expected</span><b>{{usd(x.actual)}} simulated</b></div>{% else %}<p>No mature forecast yet.</p>{% endfor %}
+{% if case.challenger.status!='insufficient' %}<p>Forecast method check · {{case.challenger.method}} against last month. Held-out error {{'%.1f'|format(case.challenger.proposal_mae)}} versus {{'%.1f'|format(case.challenger.current_mae)}}. {{'Ready for review.' if case.challenger.review else 'Keep the current method.'}} No method has been installed.</p>{% endif %}
+{% if case.calibration.status=='synthetic' %}<p>Historical inquiry error {{case.calibration.mae}} · Seasonal baseline {{case.calibration.baseline_mae}} · Next {{case.calibration.next}}</p>{% endif %}
+<p>{{case.assumptions.unit|capitalize}} · {{usd(case.assumptions.price*100)}} per unit · {{case.assumptions.leads}} monthly inquiries · {{case.assumptions.collection}} collection days · Seed {{spec.seed}} · {{case.engine}}</p>
+<a href="/company/simulations/{{case.id}}?download=true">Download inputs and results</a>
+{% if spec.parent %} · <a href="/company/simulations/{{spec.parent}}">Original case</a>{% endif %}</details></section>
+{% endif %}
+<form method="post" action="/company/simulations" class="recipe">
+<input type="hidden" name="csrf" value="{{p.csrf}}">
+{% if case %}<input type="hidden" name="parent" value="{{case.id}}">{% endif %}
+<h2>{{'Try another version' if case else 'Build a scenario'}}</h2>
+<div class="fields">
+<label>Market focus · HVAC proxies<select name="segment">{% for name in ['base','emergency','replacement','maintenance','commercial','property','construction','premium'] %}<option value="{{name}}" {{'selected' if name==spec.get("segment","base")}}>{{name|capitalize}}</option>{% endfor %}</select></label>
+<label>Company profile<select name="business">{% for k,x in profiles.items() %}<option value="{{k}}" {{'selected' if k==spec.business}}>{{x.name}}</option>{% endfor %}</select></label>
+{{field('months','Months to simulate',1,36)}}
+{{field('marketing','Extra monthly ad spend ($)',0,20000)}}
+{{field('price_change','Price change (%)',-40,60)}}
+{{field('hires','Additional staff',0,5)}}
+{{field('staff','Starting staff',1,30)}}
+</div>
+<div class="checks">{% for k,label in [('automation','Automate replies and reconcile gaps'),('negotiate','Negotiate and source backups')] %}<label><input type="checkbox" name="{{k}}" value="true" {{'checked' if spec[k]}}> {{label}}</label>{% endfor %}</div>
+<details {{'open' if spec.stress}}><summary>What could go wrong?</summary>
+<p>Selected events affect both plans. They can overlap.</p><div class="checks">{% for k,label in shocks.items() %}<label><input type="checkbox" name="stress" value="{{k}}" {{'checked' if k in spec.stress}}> {{label}}</label>{% endfor %}</div></details>
+<details><summary>Adjust assumptions and inputs</summary>
+<p>Use fictional values only. Labor is charged separately from direct costs. Empty fields use the company profile.</p><div class="fields">
+{% for k,label,lo,hi,step in [('price','Unit price ($)',1,100000,1),('cost','Direct cost per unit ($)',0,100000,1),('leads','Monthly inquiries',1,400,1),('hours','Hours per unit',0.05,80,0.05),('collection','Days to payment',0,120,1),('repeat','Repeat fraction',0,0.95,0.01),('acquisition','Ad cost per inquiry ($)',1,10000,1),('elasticity','Price sensitivity',0.2,5,0.01),('cash','Starting cash ($)',0,100000000,1),('reserve','Cash reserve ($)',0,10000000,1),('overhead','Monthly overhead ($)',0,500000,1),('wage','Hourly wage ($)',0,1000,1),('base_ads','Current monthly ads ($)',0,20000,1),('seed','Random seed',0,2147483647,1)] %}{{field(k,label,lo,hi,step)}}{% endfor %}</div>
+<label>Past monthly inquiries · optional<input type="text" name="history" value="{{spec.history|join(', ')}}" placeholder="84, 90, 76, 105, 99, 120"></label>
+<p>6–72 synthetic monthly counts. A manual monthly inquiry value overrides the fitted forecast.</p></details>
+<button type="submit">{{'Compare new version' if case else 'Generate simulation'}} →</button>
+<p>Private to your account. Local calculations only. No live data, model calls or benchmark runs.</p>
+</form>
+{% if items %}<section><h2>Recent simulations</h2>{% for it in items %}<a class="line" href="/company/simulations/{{it.id}}"><b>{{profiles[it.spec.business].name}} · {{it.spec.months}} mo</b><span>{{it.at[:16]}} · {{it.id[:6]}}</span></a>{% endfor %}</section>{% endif %}
+</div>
+{% endblock %}

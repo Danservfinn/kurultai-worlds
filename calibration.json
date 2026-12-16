@@ -1,0 +1,31 @@
+{
+  "contract": {
+    "rate_scale": 1000,
+    "build": "82395ad7ad989240a381a2e11300e79c7703eba7f95f0a58c9de40bbc512a776",
+    "model": "gpt-6.3-astra",
+    "tokenizer": "codex-provider-usage-v1",
+    "rates": {
+      "A": {
+        "fresh": 5000,
+        "cached": 500,
+        "output": 20000
+      },
+      "B": {
+        "fresh": 5000,
+        "cached": 500,
+        "output": 20000
+      }
+    },
+    "setup_cents": {
+      "rules": 0,
+      "minimal": 0
+    },
+    "tokens": 294912,
+    "micro": 2949120,
+    "max_input": 16384,
+    "max_output": 8192,
+    "rpm": 6
+  },
+  "transport": "oauth",
+  "effort": "medium"
+}

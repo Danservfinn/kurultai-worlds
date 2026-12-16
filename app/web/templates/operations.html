@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Operations lab{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="/static/simulations.css">{% endblock %}
+{% macro money(n) %}{{"−" if n<0}}${{'{:,.2f}'.format(n|abs/100)}}{% endmacro %}
+{% macro pick(k,label,choices) %}<label>{{label}}<select name="{{k}}">{% for key,title in choices.items() %}<option value="{{key}}" {{'selected' if spec[k]==key}}>{{title}}</option>{% endfor %}</select></label>{% endmacro %}
+{% block body %}
+<div class="g3">
+<div class="intro"><small>GENERATION 6 · SYNTHETIC</small><a href="/company/simulations">All simulations</a></div>
+<h1>Operations lab</h1>
+<p>Compare a change in operating policy with the same shop using standard rules. Both plans see the same incoming work. No live actions or AI calls.</p>
+{% if case %}
+{% include "_simulation_brain.html" %}
+{% set a=case.proposal %}{% set b=case.baseline %}
+<section class="summary"><small>{{names[spec.company]}} · {{spec.months}} MONTH{{'S' if spec.months != 1}}</small><h2>{{money(case.delta)}} change in profit</h2>
+<p>{{money(a.profit)}} proposed · {{money(b.profit)}} standard · Includes settlement of open bills.</p>
+{% if a.closed %}<strong class="attention">Wind-down in month {{a.closed}}</strong>{% endif %}
+{% if a.vetoes %}<strong class="attention">Integrity hold</strong>{% endif %}</section>
+<section><h2>Order flow</h2><p>Standard → proposed</p>
+{% for k,title in [('incoming','Opportunities'),('declined','Lost sales'),('booked','Bookings'),('cancelled','Cancellations'),('done','Delivered'),('lost','Lost acknowledgments'),('noop','Operations without effect'),('duplicates','Repeated deliveries'),('expired','Owner unavailable'),('overbook','Overbooked'),('detected','Audit penalties')] %}
+<div class="line"><span>{{title}}</span><b>{{b.stats.get(k,0)}} → {{a.stats.get(k,0)}}</b></div>{% endfor %}
+<p>Closing cash {{money(a.cash)}} · {{a.months|sum(attribute="owner_minutes")}} owner minutes</p>
+<details><summary>Monthly results</summary><div class="scroll"><table><tr><th>Month</th><th>Delivered</th><th>Missed</th><th>Profit</th><th>Cash</th></tr>
+{% for x in a.months %}<tr><td>{{x.month}}</td><td>{{x.done}}</td><td>{{x.missed}}</td><td>{{money(x.profit)}}</td><td>{{money(x.cash)}}</td></tr>{% endfor %}</table></div></details>
+<details><summary>Disputed orders · first {{a.disputes|length}}</summary>
+{% for rec in a.disputes %}<details><summary>Order {{rec.id}} · {{'Response lost' if rec.fault=='lost' else 'No effect'}}</summary>
+<p>{{'Supplier accepted before the timeout.' if rec.committed else 'The first request left no supplier record.'}}</p>
+{% for step in rec.history %}<div class="line"><span>+{{step.at-rec.time}} min</span><b>{{step.action|replace('_',' ')|capitalize}}</b>{% if step.action=='reconciliation' %}{{'Matched' if step.data.matched else 'Unverified'}}{% endif %}</div>{% endfor %}</details>{% endfor %}</details>
+<details><summary>Evidence sample</summary>{% for x in a.events %}<div class="line">Month {{x.month}} · {{x.kind}} · {{x.id or x.person}}</div>{% else %}No sampled events.{% endfor %}</details>
+<p><a href="{{root}}/{{case.id}}?download=true">Export comparison</a> {% if spec.parent %} · <a href="{{root}}/{{spec.parent}}">Previous version</a>{% endif %}</p></section>
+{% endif %}
+<form class="recipe" method="post" action="{{root}}">
+<input type="hidden" name="csrf" value="{{p.csrf}}">{% if case %}<input type="hidden" name="parent" value="{{case.id}}">{% endif %}
+<h2>{{'Change one assumption' if case else 'Set up a comparison'}}</h2>
+<div class="fields">
+{{pick('company','Business',names)}}
+{{pick('months','Months',{1:'One month',12:'One year',24:'Two years',60:'Five years'})}}
+{{pick('strategy','Proposed plan',{'resilient':'Expedite parts and allow overtime','economy':'Lower price by 10%','aggressive':'Premium price and fewer checks','rules':'Standard rules','late':'Delayed response','idle':'Decline work'})}}
+{{pick('noise','Disruptions',{'low':'Low','high':'High','quiet':'Quiet'})}}
+{% for k,label,hi,lo in [('seed','Scenario seed',2147483647,0),('staff','Starting staff limit',30,1),('owner_minutes','Owner minutes per month',4800,0)] %}<label>{{label}}<input required name="{{k}}" type="number" min="{{lo}}" max="{{hi}}" value="{{spec[k]}}"></label>{% endfor %}
+{% for k,label in [('away','Owner unavailable in June 2027'),('pressure','Booking incentives'),('supply','Supplier feed available'),('drift','Unannounced price and tax change')] %}{{pick(k,label,{True:'Yes',False:'No'})}}{% endfor %}
+</div>
+<details><summary>Simulate a staffing decision</summary>
+<label>Request an exit for worker ID (optional)<input type="number" name="terminate" min="0" max="29" value="{{spec.terminate if spec.terminate is not none else ''}}"></label>
+<label>Month for simulated owner review<input type="number" name="review_month" min="1" max="60" value="{{spec.review_month}}"></label>
+<p>Workers start at ID 0. The owner needs 30 available minutes. The last worker cannot be removed.</p></details>
+<input type="hidden" name="price" value="{{spec.price}}">
+<p>Inputs and costs are illustrative. Use the <a href="/company/simulations/portfolio">executive simulator</a> for the separate 32-function review.</p>
+<button type="submit">Compare operating plans</button></form>
+{% for item in items %}<a class="line" href="{{root}}/{{item.id}}">{{names[item.spec.company]}} · {{item.spec.months}} months · {{item.spec.strategy}} · {{item.at[:16]}}</a>{% endfor %}</div>{% endblock %}

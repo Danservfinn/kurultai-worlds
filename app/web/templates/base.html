@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Back Office{% endblock %} · {{ proposal_workspace or workspace_name or 'Oak City Air (fictional)' }}</title>
+<link rel="stylesheet" href="/static/app.css">
+{% block extra_styles %}{% endblock %}
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="fiction" role="note">{% if proposal_workspace %}Walkthrough Lab · Synthetic tests · No release authority{% else %}Fictional shop · Local inbox only · Synthetic data{% endif %}</div>
+<header class="wrap">
+  <div class="mast">
+    <div class="title">{% if proposal_workspace %}{{ proposal_workspace }}<small>Proposal review</small>{% elif workspace_name %}{{ workspace_name }}<small>Back office</small>{% else %}Oak City Air<small>Back office · Raleigh, NC</small>{% endif %}</div>
+    {% if p %}
+    <div class="who">
+      {% if head is defined %}<span class="clock" title="Simulated business time">Business time: {{ head.now_label }}</span>{% endif %}
+      <span class="badge role-{{ p.role }}" aria-label="Signed in as {{ p.name }}, {{ p.role }}">{{ p.name }} · {{ role_label.get(p.role, p.role) }}</span>
+      <form method="post" action="/sessions/logout" class="inline"><input type="hidden" name="csrf" value="{{ p.csrf }}"><button class="btn" type="submit">Sign out</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% if p and p.kind == 'staff' %}
+  <nav class="tabs" aria-label="Main">
+    <a href="/today" {% if request.url.path == '/today' %}aria-current="page"{% endif %}>Today</a>
+    {% if proposal_workspace %}<a href="/proposals" aria-current="page">Proposals</a>{% endif %}
+    {% if p.role == 'technician' %}<a href="/field" {% if request.url.path == '/field' %}aria-current="page"{% endif %}>My stops</a>{% endif %}
+    {% if p.role == 'owner' %}<a href="/owner" {% if request.url.path == '/owner' %}aria-current="page"{% endif %}>Owner review</a>{% endif %}
+    {% if p.role == "owner" %}<a href="/company/simulations" {% if request.url.path.startswith("/company/simulations") %}aria-current="page"{% endif %}>Simulations</a>{% endif %}
+    <a href="/ask" {% if request.url.path == '/ask' %}aria-current="page"{% endif %}>Company knowledge</a>
+    <a href="/company/people" {% if request.url.path.startswith('/company/people') %}aria-current="page"{% endif %}>People</a>
+    <a href="/me/access" {% if request.url.path == '/me/access' %}aria-current="page"{% endif %}>Access requests</a>
+  </nav>
+  {% elif p and p.kind == 'presenter' %}
+  <nav class="tabs" aria-label="Main"><a href="/presenter" aria-current="page">Presenter controls</a></nav>
+  {% endif %}
+</header>
+<main id="main" class="wrap" {% block mainattrs %}{% endblock %}>
+{% block body %}{% endblock %}
+</main>
+<footer class="wrap fine">{% if proposal_workspace %}A simulated comparison cannot approve a trial, change a policy or release a build.{% else %}Nothing here proves a real supplier, technician or customer acted. Simulated events are labeled; email is captured locally and never delivered.{% endif %}</footer>
+</body>
+</html>

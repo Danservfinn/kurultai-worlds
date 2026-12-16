@@ -1,0 +1,27 @@
+.g3{max-width:880px;margin:24px auto 60px;color:#173247;font-variant-numeric:tabular-nums}
+.g3 h1,.g3 h2,.g3 h3{letter-spacing:-.035em;margin:6px 0 12px}
+.g3 h1{font-size:clamp(1.9rem,4vw,2.75rem)}
+.g3 p{color:#506679;margin:8px 0 18px;line-height:1.55}
+.g3 small{font-size:.74rem;font-weight:700;letter-spacing:.09em;color:#126857}
+.g3 section,.g3 .recipe{border:1px solid #d5e1e6;border-radius:18px;background:white;padding:clamp(16px,4vw,32px);margin:18px 0;display:block}
+.g3 .intro,.g3 .line{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.g3 .line{padding:9px 0;border-bottom:1px solid #ebeff3}
+.g3 section.summary{background:#103e40;color:white}
+.g3 .summary h2{color:white;font-size:clamp(1.6rem,4vw,2.5rem)}
+.g3 .summary small,.g3 .summary p{color:#c4eee5}.g3 .summary .attention{color:#ffdeab}
+.g3 .fields,.g3 .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:15px;margin:18px 0}
+.g3 label{font-size:.92rem;font-weight:600;display:block}
+.g3 input:not([type=checkbox]),.g3 select{border:1px solid #b7cbd3;width:100%;margin-top:6px;border-radius:9px;background:#fafcfd;padding:11px;font-size:1rem;color:inherit;box-sizing:border-box}
+.g3 .checks label{font-weight:450;display:flex;gap:6px;align-items:center}
+.g3 input[type=checkbox]{width:18px;height:18px;accent-color:#006958}
+.g3 details{padding:15px 0;border-top:1px solid #e0e7ed}
+.g3 summary{cursor:pointer;font-weight:650}
+.g3 button{background:#086755;color:#fff;padding:13px 20px;border:none;border-radius:12px;font-size:1rem;margin-top:15px;cursor:pointer}
+.g3 .scroll{overflow:auto}.g3 table{width:100%;text-align:right;border-collapse:collapse;font-size:.93rem}
+.g3 th,.g3 td{white-space:nowrap;padding:9px;border-bottom:1px solid #e4ebf0;text-align:right}
+.g3 th:first-child{text-align:left}
+.g3 .split{display:grid;grid-template-columns:1.3fr 2fr 1fr;align-items:center;gap:10px;margin:14px 0;font-size:.94rem}
+.g3 .split b{text-align:right}
+.g3 .rail{height:12px;position:relative;background:linear-gradient(to right,#f0f5f6 49.8%,#92a5af 49.8% 50.2%,#f0f5f6 50.2%);border-radius:5px}
+.g3 i{position:absolute;left:50%;height:100%;background:#138673;border-radius:4px}
+.g3 i.loss{left:auto;right:50%;background:#b14a30}

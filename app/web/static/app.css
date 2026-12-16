@@ -1,0 +1,82 @@
+/* Kurultai Back Office. Design tokens ported from backoffice-demo@8262787 web/app.css
+   ("Hometown Paper": black ink on white, serif headlines, Franklin labels, one yellow highlighter
+   for money and things that need you). Layout and components are new. */
+:root{
+  --paper:#FFFFFF; --ink:#111111; --ink2:#333333; --muted:#555555; --hair:#BDBDBD; --wash:#F3F3F0;
+  --mark:#FFE14D; --mark-ink:#111111; --green:#1E6B3A; --red:#A32626; --amber:#6E4A00;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:"Libre Franklin","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);line-height:1.08;margin:0;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(1.7rem,4vw,2.6rem)} h2{font-size:clamp(1.2rem,2.2vw,1.5rem)} h3{font-size:1.08rem}
+p{margin:0} a{color:var(--ink);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+mark,.hl{background:var(--mark);color:var(--mark-ink);padding:0 .18em}
+.label{font-family:var(--sans);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;font-weight:900}
+.fine{font-family:var(--sans);font-size:.8rem;color:var(--muted)}
+.muted{color:var(--muted)} .num{font-family:var(--sans);font-variant-numeric:tabular-nums}
+.wrap{padding-inline:16px;max-width:1200px;margin:0 auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:8px;background:var(--paper);padding:8px;z-index:9}
+
+.fiction{background:var(--ink);color:var(--paper);font-family:var(--sans);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:6px 12px}
+.mast{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--ink);padding-block:12px 8px}
+.mast .title{font-weight:800;font-size:clamp(1.4rem,3.4vw,2.2rem);line-height:1}
+.mast .title small{display:block;font-family:var(--sans);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px;font-weight:700}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:var(--sans);font-size:.8rem}
+.badge{border:2px solid var(--ink);padding:3px 8px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;font-size:.72rem}
+.badge.role-owner{background:var(--ink);color:var(--paper)} .badge.role-dispatch{background:var(--mark)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:4px solid var(--ink);font-family:var(--sans)}
+nav.tabs a{padding:10px 12px;text-decoration:none;text-transform:uppercase;font-size:.76rem;letter-spacing:.06em;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--paper)}
+.clock{font-family:var(--sans);font-size:.8rem;font-weight:700}
+
+main{padding-block:16px 48px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media (min-width:900px){.grid.two{grid-template-columns:minmax(0,2fr) minmax(280px,1fr)}}
+section.card{border-top:3px solid var(--ink);padding-top:10px}
+.row{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.space{justify-content:space-between}
+table{border-collapse:collapse;width:100%;font-family:var(--sans);font-size:.88rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.status{font-family:var(--sans);font-weight:900;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border:2px solid var(--ink);white-space:nowrap}
+.status.risk{background:var(--mark)} .status.bad{border-color:var(--red);color:var(--red)} .status.good{border-color:var(--green);color:var(--green)}
+.facts{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:6px 12px;font-family:var(--sans);font-size:.92rem}
+.facts dt{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;font-weight:900;padding-top:3px}
+.facts dd{margin:0}
+.promise{border:3px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.promise .big{font-size:clamp(1.3rem,3vw,1.8rem);font-weight:800}
+.options{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:700px){.options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.option{border:2px solid var(--ink);padding:12px;display:flex;flex-direction:column;gap:6px}
+.option.chosen{box-shadow:6px 6px 0 var(--ink)}
+.btn{border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:0;padding:9px 14px;min-height:44px;font-family:var(--sans);font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--wash)} .btn.primary{background:var(--ink);color:var(--paper)} .btn.primary:hover{background:var(--ink2)}
+.btn.warn{border-color:var(--red);color:var(--red)} .btn:disabled{opacity:.45;cursor:not-allowed}
+.actions-bar{display:flex;gap:8px;flex-wrap:wrap}
+.notice{border-left:6px solid var(--ink);background:var(--wash);padding:10px 12px;font-family:var(--sans);font-size:.9rem}
+.notice.stop{border-color:var(--red)} .notice.ok{border-color:var(--green)} .notice.wait{border-color:var(--amber)}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.timeline li{border-left:3px solid var(--ink);padding:2px 0 2px 10px}
+.timeline .src{font-family:var(--sans);font-size:.74rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+details{border:1px solid var(--hair);padding:8px 10px} summary{cursor:pointer;font-family:var(--sans);font-weight:700;min-height:28px}
+.input,textarea,select{border:0;border-bottom:2px solid var(--ink);background:var(--wash);border-radius:0;padding:10px;width:100%;font:inherit}
+textarea{min-height:140px;line-height:1.45}
+label{font-family:var(--sans);font-size:.8rem;font-weight:700;display:flex;flex-direction:column;gap:4px}
+form.inline{display:inline}
+.panel{border:3px solid var(--ink);padding:12px;background:var(--paper)}
+.mobile-card{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.mobile-card .btn{width:100%;min-height:56px;font-size:.95rem}
+.countdown{font-family:var(--sans);font-weight:900;font-variant-numeric:tabular-nums}
+.kv{font-family:ui-monospace,Menlo,monospace;font-size:.78rem;word-break:break-all}
+.ok-text{color:var(--green);font-weight:700} .bad-text{color:var(--red);font-weight:700}
+footer{border-top:1px solid var(--ink);margin-top:32px;padding-top:12px}
+@media (max-width:420px){body{font-size:16px}.facts{grid-template-columns:minmax(0,1fr)}.facts dt{padding-top:6px}}
+
+ul.tasks{padding-left:18px} li.task{margin-bottom:12px} li.task .actions-bar{margin-top:6px}

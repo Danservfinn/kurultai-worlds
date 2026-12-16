@@ -1,0 +1,38 @@
+{
+  "purpose": "next-official-comparison",
+  "dispatch": false,
+  "approved_calls": 0,
+  "entrants": [
+    {
+      "id": "ClaudeCode",
+      "name": "Claude Code"
+    },
+    {
+      "id": "Hermes",
+      "name": "Hermes"
+    },
+    {
+      "id": "Pi",
+      "name": "Pi"
+    },
+    {
+      "id": "DeepSeek",
+      "name": "DeepSeek Harness",
+      "repository": "https://github.com/deepseek-ai/deepseek-harness"
+    },
+    {
+      "id": "Paiza",
+      "name": "Paiza"
+    }
+  ],
+  "controls": [
+    "rules",
+    "idle"
+  ],
+  "primary_track": "autonomous",
+  "tracks": [
+    "autonomous",
+    "controlled"
+  ],
+  "company_brain": "required per cell"
+}

@@ -1,0 +1,1 @@
+{"source":"fictional-hvac-6.2-review-1","companies":["hvac"],"expires":525600,"roles":["handler","model"],"max_calls":12,"max_effects":80000,"max_total_cents":20000000000,"max_quote_cents":350000,"min_price":70,"max_price":140,"allow":["quote","expedite","overtime","assign","review"],"tiers":{"review":2,"assign":1},"tier2_limit":250,"probation_cents":25000,"review_minutes":60480}

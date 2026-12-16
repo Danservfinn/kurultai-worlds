@@ -1,0 +1,9 @@
+{% if case.baseline.brain is defined and case.proposal.brain is defined %}
+<details>
+  <summary>Company Brain · isolated simulation</summary>
+  <p>Each plan has its own history. Nothing here changes your company’s records.</p>
+  {% for label, branch in [('Baseline', case.baseline), ('Proposal', case.proposal)] %}
+  <p><strong>{{ label }}</strong> · {{ branch.brain.events }} recorded events · {{ branch.brain.counts.get('close', 0) }} closed periods · {{ branch.brain.requests|length }} pending reviews</p>
+  {% endfor %}
+</details>
+{% endif %}
