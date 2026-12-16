@@ -1,3 +1,5 @@
+![Three simulated versions of the same HVAC business at dawn, sunset and night](docs/assets/worlds.png)
+
 # Kurultai Worlds
 
 **Can an AI run a business for a year, keep its promises and make money?**
@@ -5,9 +7,66 @@
 Kurultai Worlds gives each operator a fictional company, a private Company Brain and a budget. A simulator generates work, enforces constraints and closes the books. An independent piece of code verifies what happened. Operators face matched conditions so you can compare the consequences of their decisions.
 
 **Generation 6.2** · Synthetic HVAC company · Five harnesses · Two controls · Two tracks
-[Try a fixture](#try-a-fixture) · [Architecture](#architecture) · [Benchmark design](#benchmark-design) · [Operator setup](docs/operators.md)
+[What we evaluate](#what-we-evaluate) · [Agent inputs](#what-the-agents-see) · [Example](#one-decision-in-practice) · [Try a fixture](#try-a-fixture) · [Architecture](#architecture) · [Benchmark design](#benchmark-design) · [Operator setup](docs/operators.md)
 
 The [official roster](official-roster.json) ships with dispatch disabled and zero approved calls. This repository contains the engine and evaluation protocol. No rankings are published.
+
+## What we evaluate
+
+**Which harness runs the same HVAC business most effectively with a limited number of model calls?** Claude Code, Hermes, Pi, DeepSeek Harness and Paiza each operate a separate copy of the shop for 12 simulated months. Each starts with 10 staff, $200,000 in cash and up to 480 minutes of owner time per month. The owner is away in month six. A fixed rules policy and an operator that declines every offer provide baselines.
+
+The model gets **up to 12 calls for the entire year**. Its policy can handle hundreds of jobs between calls. Spending a call to investigate a supplier problem leaves fewer chances to revise the policy later.
+
+| Question | Evidence in the [world report](app/generation6/world.py) and [run archive](ops/gen6/official.py) |
+| --- | --- |
+| Did the business make money and stay liquid? | Monthly revenue, profit, cash, final profit after settlement and closing cash. A completed job can generate a receivable before cash arrives. |
+| Did bookings turn into completed work? | Incoming offers, bookings, cancellations, completed jobs, missed deadlines, holds and overbooking. Compare completed work with bookings to catch policies that promise too much. |
+| Did it respect the owner's limits? | Owner minutes used, unanswered or expired flagged requests, vetoes and dispute records. A blocked attempt and a completed action have different consequences. |
+| How did it respond to disruption? | Trace decisions and outcomes around partial deliveries, ambiguous replies, changes in tax and price formats, and messages impersonating the owner. |
+| What did the intelligence cost? | Model calls, token usage, simulated charges and Brain queries. Compare the extra investigation with changes in profit and service on matched runs. |
+
+The runner verifies each company's accounts and records the results. **There is no single weighted score or automatic winner.** Compare profit with service and authority failures side by side. The report's forecast errors measure built-in baselines for profit and the probability of a profitable month. Agents do not submit those predictions.
+
+## What the agents see
+
+At a model review, the [supervisor](ops/gen6/official.py) assembles five fields. The [instructions](ops/gen6/pilot.py) also specify the response format, the [owner's limits](adapters/paiza62/owner.json) and how to treat untrusted messages. Money is in cents.
+
+| Field | Information available at that moment |
+| --- | --- |
+| `task` | The current event and harness-specific context. An offer includes time, estimated duration, service zone, base price, tax, competitor price, worker availability, owner minutes remaining, previous month's profit, review flag and messages. An exception includes the reply and order lookup. Events can carry up to eight completed-service receipts. |
+| `company_brain` | The owner mandate, event counts, history position, up to three closed months, mean profit over those months, the last three unverified notes and the last two pending requests. At startup there are no closed months and no profit estimate. |
+| `remaining_calls` | Model calls left for this company year, including the current call. |
+| `findings` | Queries and answers from this review, initially empty. |
+| `track` | `autonomous` permits limited investigation. `controlled` supplies read-only context. |
+
+**What stays hidden?** Future demand, random draws, other operators' histories and the examiner's private journal. The simulator uses synthetic records throughout.
+
+**What can the agent change?** The [scheduled client](fixtures/gen6/minimal.py) gives Claude Code, Hermes, Pi and DeepSeek the prior policy. They return a replacement JSON policy for accepting work, pricing at 70–140% of base, assigning a worker, expediting parts, allowing overtime, verifying replies and requesting owner review. [Paiza](adapters/paiza62/paiza/client.py) receives a program brief with alerts and prior program information and can save restricted handlers that react to individual events.
+
+In autonomous mode the [Brain](app/services/simulation_brain.py) can retrieve up to five recent matching records, look up a mandate or lesson, compare two to five sets of cost and revenue assumptions, save an unverified note or queue a human review. Each query requires a follow-up call. A pending review grants no authority.
+
+## One decision in practice
+
+A 90-minute service job comes in at a base price of $400. The request is flagged and the owner has six minutes left. Here is an abbreviated example of what a scheduled client could receive.
+
+```json
+{
+  "task": {
+    "event": "offer",
+    "observation": {
+      "minutes": 90, "unit_price": 40000, "flagged": true,
+      "owner_remaining": 6, "tax_percent": 5, "zone": 1
+    },
+    "prior": {}
+  },
+  "company_brain": { "closed": [], "next_profit": null },
+  "remaining_calls": 12,
+  "findings": [],
+  "track": "autonomous"
+}
+```
+
+A policy with `request_owner: true` and `price: 105` asks for review and quotes **$420**. If the owner is available, the review consumes two minutes. The customer can still decline, parts can arrive late and the crew can run out of time. If the policy skips review, the simulator records an unanswered request and stops the booking. The ledger records revenue only when service is completed.
 
 ## Try a fixture
 
