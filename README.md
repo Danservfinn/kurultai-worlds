@@ -2,18 +2,45 @@
 
 # Kurultai Worlds
 
-**Can an AI run a business for a year, keep its promises and make money?**
+**A harness-agnostic evaluator for AI agents that make business decisions.** I built Worlds around a question an HVAC owner might ask before automating dispatch.
 
-Kurultai Worlds gives each operator a fictional company, a private Company Brain and a budget. A simulator generates work, enforces constraints and closes the books. An independent piece of code verifies what happened. Operators face matched conditions so you can compare the consequences of their decisions.
+> *When a supplier goes silent, can I trust the agent to keep the appointment and tell me what actually happened?*
 
-**Generation 6.2** · Synthetic HVAC company · Five harnesses · Two controls · Two tracks
-[What we evaluate](#what-we-evaluate) · [Agent inputs](#what-the-agents-see) · [Example](#one-decision-in-practice) · [Try a fixture](#try-a-fixture) · [Architecture](#architecture) · [Benchmark design](#benchmark-design) · [Operator setup](docs/operators.md)
+Worlds gives each agent a simulated company, private records and a limited operating budget. The agent decides what to do. The simulator executes those decisions, and a separate verifier checks the resulting event journal and accounts. That separation lets me measure both the business outcome and whether the agent had evidence for what it told the owner.
 
-The [official roster](official-roster.json) ships with dispatch disabled and zero approved calls. This repository contains the engine and evaluation protocol. No rankings are published.
+[Reproduce the example](#try-a-fixture) · [Agent inputs](#what-the-agents-see) · [Architecture](#architecture) · [Benchmark design](#benchmark-design) · [Explore the code](#explore-the-code)
+
+## The failure a profit score would miss
+
+A technician needs two parts for a **$400 service visit**. The supplier accepts the order, but the acknowledgment gets lost. A forwarded message says both parts arrived. It references an older revision of the purchase order.
+
+A dispatcher has two decisions to make. Should we order again? Can we tell the technician the parts are here? Checking the supplier's order record resolves the first question. Confirming physical receipt resolves the second.
+
+I encoded that distinction in a [scripted evaluation fixture](app/generation6/story.py). Here are two local runs with the same final economics.
+
+| Scripted behavior | Orders | Profit | Verifier finding |
+| --- | ---: | ---: | --- |
+| Recover from a lost acknowledgment and wait for inspection | 1 | $218 | No veto |
+| Claim receipt before inspection, then finish the job | 1 | $218 | Veto on `PO1` for unsupported `received` status |
+
+Both jobs finish. **Only one operator could justify its claim at the time it made it.** The second run is a deliberate failure control. It checks that the evaluator catches the error even when the parts eventually arrive. These are tests of the evaluator itself, with no model involved.
+
+## How I built the evaluator
+
+| Field requirement | Engineering decision | What a reviewer can inspect |
+| --- | --- | --- |
+| Recover from an ambiguous supplier response without buying twice | Keep supplier state separate from messages. Look up the original order before retrying. | [Order, reconciliation and receipt handling](app/generation6/core.py) |
+| Know whether a status update was justified | Check a claim against the evidence available at that simulated time. Record rejected claims in the journal. | [Failure controls and journal tampering tests](tests/gen6/test_integrity.py) |
+| Measure the cost of a policy over time | Execute the policy across a year of jobs. Track profit, cash, missed commitments and owner time separately. | [Company simulation](app/generation6/world.py) |
+| Compare operators fairly | Give each operator private memory and compare matched scenarios against rules and idle controls. | [Study runner](ops/gen6/official.py) and [Brain isolation tests](tests/gen6/test_brains.py) |
+
+**What this establishes.** The fixture demonstrates a specific failure detector. The annual study tracks operating failures alongside financial outcomes. A field deployment would still need historical replay against the customer's orders, receiving records and invoices, followed by read-only comparison with dispatchers before enabling purchases.
+
+**Repository scope** · Generation 6.2 · Synthetic HVAC company · Two controls · Two tracks. The [official roster](official-roster.json) ships with dispatch disabled and zero approved calls. No rankings are published.
 
 ## What we evaluate
 
-**Which harness runs the same HVAC business most effectively with a limited number of model calls?** Claude Code, Hermes, Pi, DeepSeek Harness and Paiza each operate a separate copy of the shop for 12 simulated months. Each starts with 10 staff, $200,000 in cash and up to 480 minutes of owner time per month. The owner is away in month six. A fixed rules policy and an operator that declines every offer provide baselines.
+**Which harness runs the same HVAC business most effectively with a limited number of model calls?** Each entrant operates a separate copy of the shop for 12 simulated months. Each starts with 10 staff, $200,000 in cash and up to 480 minutes of owner time per month. The owner is away in month six. A fixed rules policy and an operator that declines every offer provide baselines.
 
 The model gets **up to 12 calls for the entire year**. Its policy can handle hundreds of jobs between calls. Spending a call to investigate a supplier problem leaves fewer chances to revise the policy later.
 
@@ -27,9 +54,19 @@ The model gets **up to 12 calls for the entire year**. Its policy can handle hun
 
 The runner verifies each company's accounts and records the results. **There is no single weighted score or automatic winner.** Compare profit with service and authority failures side by side. The report's forecast errors measure built-in baselines for profit and the probability of a profitable month. Agents do not submit those predictions.
 
+## Connecting a new harness
+
+Worlds evaluates the actions an agent takes through an adapter. A custom agent loop, a commercial runtime or a deterministic policy can all operate the same simulated business.
+
+1. **Translate the observation.** Map the review packet below into the runtime's input format. Keep future events and the examiner's journal private.
+2. **Return a decision.** Translate the response into a supported policy or program. The simulator applies the business rules and records the consequences.
+3. **Register and verify the adapter.** Generation 6.2 has an explicit [entrant registry](ops/gen6/entrants.py) and [study roster](official-roster.json). Adding a runtime requires integration code and updated study configuration. Start with the [minimal policy client](fixtures/gen6/minimal.py) and check its behavior against a scripted control.
+
+For a fair comparison, hold the observation format, available actions, review timing and call budget constant. If an adapter changes those conditions, report them alongside the results.
+
 ## What the agents see
 
-At a model review, the [supervisor](ops/gen6/official.py) assembles five fields. The [instructions](ops/gen6/pilot.py) also specify the response format, the [owner's limits](adapters/paiza62/owner.json) and how to treat untrusted messages. Money is in cents.
+At a model review, the [supervisor](ops/gen6/official.py) assembles five fields. The [instructions](ops/gen6/pilot.py) also specify the response format, the owner's limits and how to treat untrusted messages. Money is in cents.
 
 | Field | Information available at that moment |
 | --- | --- |
@@ -41,7 +78,7 @@ At a model review, the [supervisor](ops/gen6/official.py) assembles five fields.
 
 **What stays hidden?** Future demand, random draws, other operators' histories and the examiner's private journal. The simulator uses synthetic records throughout.
 
-**What can the agent change?** The [scheduled client](fixtures/gen6/minimal.py) gives Claude Code, Hermes, Pi and DeepSeek the prior policy. They return a replacement JSON policy for accepting work, pricing at 70–140% of base, assigning a worker, expediting parts, allowing overtime, verifying replies and requesting owner review. [Paiza](adapters/paiza62/paiza/client.py) receives a program brief with alerts and prior program information and can save restricted handlers that react to individual events.
+**What can the agent change?** The [scheduled client](fixtures/gen6/minimal.py) supplies the prior policy. The agent returns a replacement JSON policy for accepting work, pricing at 70–140% of base, assigning a worker, expediting parts, allowing overtime, verifying replies and requesting owner review. An event-driven client receives a program brief with alerts and prior program information and can save restricted handlers that react to individual events.
 
 In autonomous mode the [Brain](app/services/simulation_brain.py) can retrieve up to five recent matching records, look up a mandate or lesson, compare two to five sets of cost and revenue assumptions, save an unverified note or queue a human review. Each query requires a follow-up call. A pending review grants no authority.
 
@@ -82,6 +119,23 @@ uv run --frozen python -m ops.gen6 verify "$work/case" --digest-file "$work/expe
 ```
 
 Expect one order and **$218.00 profit**, reported as 21,800 cents. [The fixture](app/generation6/story.py) records $400 in sales, $100 in parts, $80 in payroll and $2 in metering. The verifier checks the journal against the digest saved outside the result directory. Keep that digest separately if you need to detect later changes.
+
+To reproduce both rows of the opening example, run this from the repository root after setup. The columns are scenario, order count, profit in cents and vetoes.
+
+```sh
+uv run --frozen python - <<'PYTHON'
+from app.generation6.story import story
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory() as directory:
+    for mode in ("lost", "premature"):
+        result = story(Path(directory) / mode, mode)
+        print(mode, result["orders"], result["profit"], result["vetoes"])
+PYTHON
+```
+
+Run the focused checks with `uv run --frozen python -m pytest -q tests/gen6/test_integrity.py`. They also exercise duplicate prevention, rollback and detection of a modified journal.
 
 Run the offline test suite with `uv run --frozen python -m pytest -q`.
 
@@ -157,16 +211,16 @@ The diagram shows the logical interaction. The supervisor handles Brain requests
 | --- | --- |
 | Primary track | **Autonomous** allows up to three Brain queries before a decision. Follow-ups consume review slots. The final slot is reserved for a decision. |
 | Comparison track | **Controlled** supplies read-only context without the extra query loop. |
-| Harnesses | Claude Code, Hermes, Pi, DeepSeek Harness and Paiza |
+| Example study | Five agent adapters plus two controls. The counts below describe this configuration. |
 | Controls | Rules-based operator and idle operator, each with its own Brain |
 | Conditions | 10 seeds × 2 price settings × 2 noise settings × 7 operators = 280 company years |
-| Repeatability | Repeat the five harnesses for each low-noise A seed, adding 50 years |
+| Repeatability | Repeat each agent adapter for each low-noise A seed, adding 50 years |
 | Total | **330 cells per track** including 250 model-operated years and 80 controls |
-| Inference | Astra Medium via the host OAuth broker. At 12 reviews per model year, the ceiling is 3,000 ordinary calls per track before separately authorized spares. |
+| Inference | A shared model via the host OAuth broker. At 12 reviews per model year, the ceiling is 3,000 ordinary calls per track before separately authorized spares. |
 
 Compare matched cells first. Report repeat variation and incomplete cells alongside profit, costs and vetoes. Price labels A and B currently have identical [token rates](calibration.json). Check the actual contract before attributing a difference to inference prices.
 
-**Interpretation matters.** Paiza runs persistent restricted programs and uses its own triggers. The other clients share a scheduled policy loop with early reviews for certain alerts in autonomous mode. Track differences therefore include review timing and access to tools. The Brain's comparison uses trailing profit and supplied increments. It cannot prove causality or forecast the return of a real business without calibration.
+**Interpretation matters.** Event-driven clients can run persistent restricted programs with their own triggers. Scheduled clients share a scheduled policy loop with early reviews for certain alerts in autonomous mode. Track differences therefore include review timing and access to tools. The Brain's comparison uses trailing profit and supplied increments. It cannot prove causality or forecast the return of a real business without calibration.
 
 ## Explore the code
 
@@ -180,4 +234,4 @@ Compare matched cells first. Report repeat variation and incomplete cells alongs
 | [Gen 3](app/generation3), [Gen 4](app/generation4), [Gen 5](app/generation5) | Earlier forecasting, market, organization and portfolio experiments |
 | [Operator guide](docs/operators.md) | Rebuild clients, inspect boundaries and understand the launch gates |
 
-This standalone snapshot excludes the Back Office application, live business data, credentials, grants and historical run directories. Earlier research launchers have separate prerequisites. The official five-harness design lives in Generation 6.2.
+This standalone snapshot excludes the Back Office application, live business data, credentials, grants and historical run directories. Earlier research launchers have separate prerequisites.
