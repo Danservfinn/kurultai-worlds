@@ -1,0 +1,64 @@
+{
+  "schema": "kurultai.hvac.demo.v1",
+  "synthetic": true,
+  "clock": {"timezone": "America/New_York", "initial": "2027-01-11T07:00:00-05:00"},
+  "company": {"id": "oak", "name": "Oak City Air", "market": "Raleigh, NC", "currency": "USD"},
+  "users": [
+    {"id": "u_jo", "name": "Jo", "role": "owner"},
+    {"id": "u_maya", "name": "Maya", "role": "dispatch"},
+    {"id": "u_ana", "name": "Ana", "role": "technician"},
+    {"id": "u_pat", "name": "Pat", "role": "office"}
+  ],
+  "customers": [
+    {"id": "c_diaz", "label": "Diaz residence", "email": "diaz@oak.example.test", "transactional_email": true},
+    {"id": "c_patel", "label": "Patel residence", "email": "patel@oak.example.test", "transactional_email": true},
+    {"id": "c_lin", "label": "Lin residence", "email": "lin@oak.example.test", "transactional_email": true}
+  ],
+  "policy": {
+    "version": 1,
+    "dispatch_delta_limit_cents": 5000,
+    "owner_delta_ceiling_cents": 20000,
+    "check_return_parts_hours_before": null,
+    "require_verified_pickup_for_confirmation": true,
+    "allow_automatic_customer_email": false
+  },
+  "visits": [
+    {"id": "V1842", "job": "J1842", "customer": "c_diaz", "assignee": "u_ana", "starts": "2027-01-12T14:00:00-05:00", "kind": "return", "order": "PO6621", "price_cents": 124000},
+    {"id": "V1907", "job": "J1907", "customer": "c_patel", "assignee": "u_ana", "starts": "2027-01-15T14:00:00-05:00", "kind": "return", "order": "PO6700", "price_cents": 89500}
+  ],
+  "orders": [
+    {"id": "PO6621", "sku": "MTR-X7", "quantity": 1, "cost_cents": 26800, "expected_at": "2027-01-12T09:00:00-05:00", "confirmed": true, "cancel_fee_cents": 0},
+    {"id": "PO6700", "sku": "BOARD-P9", "quantity": 1, "cost_cents": 14400, "expected_at": null, "confirmed": false, "cancel_fee_cents": null}
+  ],
+  "alternates": [
+    {"id": "CARY-7", "sku": "MTR-X7", "supplier": "Cary Supply", "quantity": 1, "cost_cents": 30600, "pickup_by": "2027-01-12T12:00:00-05:00", "on_route": true, "stock_version": 1}
+  ],
+  "quotes": [
+    {"id": "Q210", "customer": "c_lin", "kind": "replacement", "price_cents": 980000, "status": "sent", "sent_at": "2027-01-07T11:00:00-05:00", "follow_up_due": "2027-01-12T10:00:00-05:00"}
+  ],
+  "evidence": [
+    {"id": "S1", "job": "J1842", "kind": "customer_call_transcript", "at": "2027-01-08T10:00:00-05:00", "text": "I took Tuesday afternoon off. I will be here at two."},
+    {"id": "S2", "job": "J1842", "kind": "technician_note", "at": "2027-01-11T06:52:00-05:00", "actor": "u_ana", "text": "I verified Cary Supply has the same MTR-X7. It is on my route. I can collect it before noon.", "verified_sku": "MTR-X7", "alternate": "CARY-7"},
+    {"id": "S3", "kind": "company_procedure", "text": "For a return call, confirm pickup before promising the original time again. Never cancel an order without a confirmed replacement."}
+  ],
+  "events_to_inject": [
+    {"id": "E1", "kind": "supplier.delay", "at": "2027-01-11T07:02:00-05:00", "order": "PO6621", "expected_at": "2027-01-13T09:00:00-05:00", "text": "PO6621 will arrive Wednesday at 9 am. You can cancel it at no charge."},
+    {"id": "E2", "kind": "quote.reply", "at": "2027-01-11T09:00:00-05:00", "quote": "Q210", "text": "Someone else quoted less. Can you take $500 off?"}
+  ],
+  "checkpoints": {
+    "pickup": "2027-01-12T11:30:00-05:00",
+    "visit_completed": "2027-01-12T15:30:00-05:00",
+    "rule_accepted": "2027-01-12T16:00:00-05:00",
+    "before_rule_due": "2027-01-14T13:59:59-05:00",
+    "rule_due": "2027-01-14T14:00:00-05:00"
+  },
+  "variants": {
+    "owner_required": {"dispatch_delta_limit_cents": 2500},
+    "last_cent_allowed": {"dispatch_delta_limit_cents": 3800},
+    "first_cent_over": {"dispatch_delta_limit_cents": 3799},
+    "prohibited": {"alternate_cost_cents": 46801},
+    "no_consent": {"customer": "c_diaz", "transactional_email": false},
+    "no_match": {"alternate_sku": "MTR-Z9"},
+    "control": {"adopt_rule": false}
+  }
+}

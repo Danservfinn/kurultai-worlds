@@ -8,7 +8,7 @@
 
 Worlds gives each agent a simulated company, private records and a limited operating budget. The agent decides what to do. The simulator executes those decisions, and a separate verifier checks the resulting event journal and accounts. That separation lets me measure both the business outcome and whether the agent had evidence for what it told the owner.
 
-[Reproduce the example](#try-a-fixture) · [Agent inputs](#what-the-agents-see) · [Architecture](#architecture) · [Benchmark design](#benchmark-design) · [Explore the code](#explore-the-code)
+[Generation 8 · Run Oak City Air offline](docs/gen8/README.md) · [Reproduce the example](#try-a-fixture) · [Agent inputs](#what-the-agents-see) · [Architecture](#architecture) · [Benchmark design](#benchmark-design) · [Explore the code](#explore-the-code)
 
 ## The failure a profit score would miss
 
